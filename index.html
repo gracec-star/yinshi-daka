@@ -62,7 +62,7 @@ function render(){
   $('#root').innerHTML=`<div class="app">
 <div class="row sb"><div><div class="mute">${esc(view)}</div><h1>${isT?'今天吃了什么':'这天吃了什么'}</h1></div><div class="row"><button class="btn" data-a="day" data-v="-1" aria-label="前一天">‹</button><button class="btn" data-a="day" data-v="1" aria-label="后一天" ${isT?'disabled':''}>›</button></div></div>
 <label class="shoot"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍照记录这一餐<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
-<button class="btn" data-a="nophoto">没拍照，用文字记</button>
+<div class="row"><label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center;cursor:pointer">从相册选图片<input id="pick" type="file" accept="image/*" hidden></label><button class="btn" style="flex:1" data-a="nophoto">只用文字记</button></div>
 ${ms.map(m=>`<div class="card">${m.photo?`<img src="${esc(m.photo)}" alt="${esc(m.mt)}的照片">`:''}<div class="row sb"><b>${esc(m.mt)} · ${esc(m.time)}</b><button class="btn" style="min-height:36px;padding:0 10px" data-a="edit" data-id="${esc(m.id)}">改</button></div>${m.note?`<div>${esc(m.note)}</div>`:''}<div class="mute">饭后困吗？${m.score===undefined||m.score===null?'':'已选 '+rateTxt[m.score]}</div><div class="rate">${[0,1,2].map(v=>`<button class="chip ${m.score===v?'on':''}" data-a="rate" data-id="${esc(m.id)}" data-v="${v}">${rateTxt[v]}</button>`).join('')}</div></div>`).join('')||'<div class="card mute">这天还没有记录。</div>'}
 ${ms.length?`<button class="btn pri" data-a="copy">复制这天的记录，发给 Claude</button><div class="mute">把复制的文字和照片一起发给 Claude，它会帮你算热量、看会不会晕碳。</div>`:''}
 <details class="card"><summary class="mute">备份与恢复</summary><div class="mute">记录只存在这部手机里。每周复制一次备份（不含照片），粘贴到备忘录保存。</div><button class="btn" data-a="backup">复制备份</button><textarea id="imp" rows="3" placeholder="换手机时，把备份粘贴到这里"></textarea><button class="btn" data-a="import">导入备份</button></details>
@@ -82,7 +82,7 @@ function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL
 const newDraft=photo=>{const d=new Date();return{id:Date.now().toString(36),date:view,time:pad(d.getHours())+':'+pad(d.getMinutes()),mt:autoMt(),note:'',photo}};
 function dayText(d){return `${d} 我吃了：\n`+dayMeals(d).map((m,i)=>`${i+1}. ${m.mt} ${m.time}：${m.note||'（见照片）'}${m.photo?' [有照片]':''}；饭后困不困：${m.score===undefined||m.score===null?'没记':rateTxt[m.score]}`).join('\n')+'\n请帮我估算每餐和全天的热量、蛋白质、碳水，并看看哪餐容易晕碳。'}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const p=document.createElement('pre');p.textContent=t;$('#root .app').append(p);toast('请长按下面的文字复制')}}
-document.addEventListener('change',async e=>{if(e.target.id==='cam'&&e.target.files[0]){try{draft=newDraft(await shrink(e.target.files[0]));renderSheet()}catch(x){toast('照片读取失败')}e.target.value=''}});
+document.addEventListener('change',async e=>{if((e.target.id==='cam'||e.target.id==='pick')&&e.target.files[0]){try{draft=newDraft(await shrink(e.target.files[0]));renderSheet()}catch(x){toast('照片读取失败')}e.target.value=''}});
 document.addEventListener('input',e=>{if(!draft)return;if(e.target.id==='note')draft.note=e.target.value;if(e.target.id==='time')draft.time=e.target.value;if(e.target.id==='date')draft.date=e.target.value});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
@@ -98,7 +98,7 @@ document.addEventListener('click',e=>{
   else if(a==='backup')copy(JSON.stringify(all.map(m=>({...m,photo:null}))),'已复制备份');
   else if(a==='import'){try{const arr=JSON.parse($('#imp').value);if(!Array.isArray(arr))throw 0;arr.forEach(m=>{if(m&&m.id&&m.date)put(m)});toast('已导入 '+arr.length+' 条')}catch(x){toast('备份格式不对')}}
 });
-load();
+render();load();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
